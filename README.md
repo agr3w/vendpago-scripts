@@ -11,7 +11,7 @@ Portal oficial de instalação, validação de versões e atualização automát
 | # | Script | Versão | Atalho | Instalação direta |
 |---|---|---|---|---|
 | 1 | **Guardião de Sessão** *(Instale primeiro)* | `v1.1` | `Alt+S` | [Instalar](https://raw.githubusercontent.com/agr3w/vendpago-scripts/main/scripts/vendpago-guardiao-sessao.user.js) |
-| 2 | **Central de Automação em Lote (PayBlu)** | `v10.2` | `Alt+M` | [Instalar](https://raw.githubusercontent.com/agr3w/vendpago-scripts/main/scripts/vendpago-central-lote.user.js) |
+| 2 | **Central de Automação em Lote (PayBlu)** | `v10.3` | `Alt+M` | [Instalar](https://raw.githubusercontent.com/agr3w/vendpago-scripts/main/scripts/vendpago-central-lote.user.js) |
 | 3 | **Central VendTEF** | `v1.5` | `Alt+V` | [Instalar](https://raw.githubusercontent.com/agr3w/vendpago-scripts/main/scripts/vendpago-central-vendtef.user.js) |
 | 4 | **Central MicroMarket** | `v1.1` | Botão `🛒` | [Instalar](https://raw.githubusercontent.com/agr3w/vendpago-scripts/main/scripts/vendpago-central-micromarket.user.js) |
 | 5 | **Cadastro de PayBlu em Lote** | `v2.3` | `Alt+P` | [Instalar](https://raw.githubusercontent.com/agr3w/vendpago-scripts/main/scripts/vendpago-cadastro-payblu.user.js) |

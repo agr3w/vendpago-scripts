@@ -36,7 +36,7 @@
       "id": "central-lote",
       "name": "VendPago & PayBlu - Central de Automação em Lote",
       "shortName": "Central Lote (PayBlu)",
-      "version": "10.2",
+      "version": "10.3",
       "required": false,
       "order": 2,
       "icon": "layers",
@@ -45,17 +45,17 @@
       "file": "scripts/vendpago-central-lote.user.js",
       "rawUrl": "https://raw.githubusercontent.com/agr3w/vendpago-scripts/main/scripts/vendpago-central-lote.user.js",
       "sourceUrl": "https://github.com/agr3w/vendpago-scripts/blob/main/scripts/vendpago-central-lote.user.js",
-      "summary": "Prepara equipamentos em lote: troca Operador/Plano, ativa Private Label, aplica saldo/pulso no PayBlu e ativa ou retira do Modo Teste.",
+      "summary": "Prepara equipamentos em lote: troca Operador/Plano, ativa Private Label, aplica saldo/pulso com perfil individual por usuário e ativa/retira do Modo Teste.",
       "highlights": [
+        "Modal de 1ª configuração (Meu Perfil) para cada técnico salvar seu e-mail Private Label, saldo e pulsos",
         "4 abas diretas: Bancada Completa, Trocar Operador, PayBlu & Saldo e Modo Teste",
         "Edição rápida individual por chip de MAC + Clonar para Todos e Numeração Sequencial",
-        "Escritas no ERP serializadas e integradas ao Guardião (zero queda no meio do lote)",
-        "Mini-Dock minimizável e acompanhamento ao vivo na coluna direita"
+        "Escritas no ERP serializadas e integradas ao Guardião (zero queda no meio do lote)"
       ],
       "howToUse": [
         "Pressione Alt+M no ERP ou Portal PayBlu (ou clique no botão flutuante).",
-        "Escolha a aba da tarefa desejada no topo.",
-        "Bipe ou cole os MACs na esquerda, selecione Operador/Plano na direita e clique em Executar."
+        "Na primeira vez, preencha seu e-mail Private Label e valores padrão em Meu Perfil (editável em Ferramentas → Meu Perfil).",
+        "Bipe ou cole os MACs na esquerda, selecione a aba/Operador na direita e clique em Executar."
       ]
     },
     {
