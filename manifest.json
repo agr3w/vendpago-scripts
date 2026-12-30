@@ -1,0 +1,140 @@
+{
+  "suiteName": "Suíte de Automação VendPago",
+  "suiteVersion": "2026.12",
+  "updatedAt": "2026-12-30",
+  "repoUrl": "https://github.com/agr3w/vendpago-scripts",
+  "portalUrl": "https://agr3w.github.io/vendpago-scripts/",
+  "scripts": [
+    {
+      "id": "guardiao-sessao",
+      "name": "VendPago - Guardião de Sessão",
+      "shortName": "Guardião de Sessão",
+      "version": "1.1",
+      "required": true,
+      "order": 1,
+      "icon": "shield",
+      "shortcut": "Alt+S",
+      "portals": ["ERP", "VendTEF", "PayBlu", "MicroMarket"],
+      "file": "scripts/vendpago-guardiao-sessao.user.js",
+      "rawUrl": "https://raw.githubusercontent.com/agr3w/vendpago-scripts/main/scripts/vendpago-guardiao-sessao.user.js",
+      "sourceUrl": "https://github.com/agr3w/vendpago-scripts/blob/main/scripts/vendpago-guardiao-sessao.user.js",
+      "summary": "Mantém o login ativo em todos os portais, faz auto-relogin silencioso se o ERP expirar e avisa quando houver atualizações da suíte.",
+      "highlights": [
+        "Keep-alive oficial sequencial com eleição de aba líder (sem travar sessão PHP)",
+        "Cofre local seguro via Tampermonkey (nenhuma senha fica no código ou no GitHub)",
+        "SSO automático e sincronização de CSRF compartilhados com todas as Centrais",
+        "Verificação automática de novas versões e novos scripts no Portal"
+      ],
+      "howToUse": [
+        "Instale este script primeiro — ele coordena todos os outros.",
+        "Abra o ERP e pressione Alt+S (ou clique no menu do Tampermonkey).",
+        "Preencha seu usuário e senha do ERP e clique em Salvar.",
+        "Opcional: clique em Testar Auto-Login para confirmar que está 100%."
+      ]
+    },
+    {
+      "id": "central-lote",
+      "name": "VendPago & PayBlu - Central de Automação em Lote",
+      "shortName": "Central Lote (PayBlu)",
+      "version": "10.2",
+      "required": false,
+      "order": 2,
+      "icon": "layers",
+      "shortcut": "Alt+M",
+      "portals": ["ERP", "PayBlu"],
+      "file": "scripts/vendpago-central-lote.user.js",
+      "rawUrl": "https://raw.githubusercontent.com/agr3w/vendpago-scripts/main/scripts/vendpago-central-lote.user.js",
+      "sourceUrl": "https://github.com/agr3w/vendpago-scripts/blob/main/scripts/vendpago-central-lote.user.js",
+      "summary": "Prepara equipamentos em lote: troca Operador/Plano, ativa Private Label, aplica saldo/pulso no PayBlu e ativa ou retira do Modo Teste.",
+      "highlights": [
+        "4 abas diretas: Bancada Completa, Trocar Operador, PayBlu & Saldo e Modo Teste",
+        "Edição rápida individual por chip de MAC + Clonar para Todos e Numeração Sequencial",
+        "Escritas no ERP serializadas e integradas ao Guardião (zero queda no meio do lote)",
+        "Mini-Dock minimizável e acompanhamento ao vivo na coluna direita"
+      ],
+      "howToUse": [
+        "Pressione Alt+M no ERP ou Portal PayBlu (ou clique no botão flutuante).",
+        "Escolha a aba da tarefa desejada no topo.",
+        "Bipe ou cole os MACs na esquerda, selecione Operador/Plano na direita e clique em Executar."
+      ]
+    },
+    {
+      "id": "central-vendtef",
+      "name": "VendPago - Central VendTEF",
+      "shortName": "Central VendTEF",
+      "version": "1.5",
+      "required": false,
+      "order": 3,
+      "icon": "creditCard",
+      "shortcut": "Alt+V",
+      "portals": ["ERP", "VendTEF", "PayBlu"],
+      "file": "scripts/vendpago-central-vendtef.user.js",
+      "rawUrl": "https://raw.githubusercontent.com/agr3w/vendpago-scripts/main/scripts/vendpago-central-vendtef.user.js",
+      "sourceUrl": "https://github.com/agr3w/vendpago-scripts/blob/main/scripts/vendpago-central-vendtef.user.js",
+      "summary": "Provisiona e atualiza terminais VendTEF nos 3 portais (ERP, VendTEF e PayBlu) com proteção anti-duplicação e troca cirúrgica de PayBlus.",
+      "highlights": [
+        "Suporta Android / Pulso (1 PayBlu) e MultiVend / Lavanderia (múltiplos PayBlus)",
+        "Raio-X instantâneo detecta máquina já listada e ativa o Modo Troca de PayBlu",
+        "Ajusta automaticamente as flags Terminal Android / MultVend no ERP antes de salvar",
+        "Fluxo 100% sequencial integrado ao Guardião sem corridas de sessão"
+      ],
+      "howToUse": [
+        "Pressione Alt+V no ERP ou Portal VendTEF.",
+        "Digite ou bipe o MAC VendTEF e clique em Verificar para puxar o estado real.",
+        "Se for máquina nova, preencha os dados e execute; se já existir, troque apenas o(s) PayBlu(s) e clique em Salvar Troca."
+      ]
+    },
+    {
+      "id": "central-micromarket",
+      "name": "VendPago - Central MicroMarket",
+      "shortName": "Central MicroMarket",
+      "version": "1.1",
+      "required": false,
+      "order": 4,
+      "icon": "cart",
+      "shortcut": "Botão 🛒",
+      "portals": ["ERP", "MicroMarket"],
+      "file": "scripts/vendpago-central-micromarket.user.js",
+      "rawUrl": "https://raw.githubusercontent.com/agr3w/vendpago-scripts/main/scripts/vendpago-central-micromarket.user.js",
+      "sourceUrl": "https://github.com/agr3w/vendpago-scripts/blob/main/scripts/vendpago-central-micromarket.user.js",
+      "summary": "Automatiza o provisionamento completo de MicroMarket em 6 etapas idempotentes: cadastro no ERP, trava, produto/categoria, estoque e vínculo.",
+      "highlights": [
+        "Pula automaticamente etapas que já estão ativas no operador alvo",
+        "Raio-X do operador mostra na hora se o produto teste e o estoque já existem",
+        "Cadastra e vincula trava (Tipo 2) no mesmo fluxo sem sair da tela",
+        "Integrado ao Guardião com Auto-SSO e chamadas sequenciais protegidas"
+      ],
+      "howToUse": [
+        "Clique no botão flutuante MicroMarket no ERP ou Portal MicroMarket.",
+        "Informe o MAC do MicroMarket (e o MAC da trava, se houver) e clique em Verificar.",
+        "Escolha Operador, Cliente e Plano e clique em Executar."
+      ]
+    },
+    {
+      "id": "cadastro-payblu",
+      "name": "VendPago - Cadastro de PayBlu em Lote",
+      "shortName": "Cadastro PayBlu",
+      "version": "2.3",
+      "required": false,
+      "order": 5,
+      "icon": "box",
+      "shortcut": "Alt+P",
+      "portals": ["ERP (/henger/*)"],
+      "file": "scripts/vendpago-cadastro-payblu.user.js",
+      "rawUrl": "https://raw.githubusercontent.com/agr3w/vendpago-scripts/main/scripts/vendpago-cadastro-payblu.user.js",
+      "sourceUrl": "https://github.com/agr3w/vendpago-scripts/blob/main/scripts/vendpago-cadastro-payblu.user.js",
+      "summary": "Cadastra dezenas de placas PayBlu novas em lote com perfis Pulso/MDB, Smart Paste de Excel, gerador de sequência e detecção de já cadastrados.",
+      "highlights": [
+        "Aceita colar 2 colunas direto do Excel (MAC + Nº Máquina) ou gerar sequência automática",
+        "Diferencia terminal já cadastrado de falha real, mostrando em qual operador/número ele está",
+        "Verificação prévia em lote com remoção em 1 clique dos já cadastrados",
+        "Auto-relogin integrado ao Guardião sem perder a fila de produção"
+      ],
+      "howToUse": [
+        "Na tela /henger/terminais do ERP, clique em Cadastro PayBlu em Lote (ou pressione Alt+P).",
+        "Bipe ou cole os MACs e gere ou cole os Números de Máquina.",
+        "Escolha Pulso ou MDB, confira Categoria/Versão e clique em Cadastrar."
+      ]
+    }
+  ]
+}
