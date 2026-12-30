@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         VendPago - Central MicroMarket
 // @namespace    https://erpvending.com.br/
-// @version      1.2
-// @description  Central MicroMarket v1.2: Busca real em /produtos?busca=..., reativação automática de produto inativo via POST multipart /produtos/ativar/pid/{id}, correção do indicador de etapa + Guardião de Sessão.
+// @version      1.3
+// @description  Central MicroMarket v1.3: Busca oficial via POST /produtos/listar/format/json (ativos e inativos com data-product-id), reativação automática via /produtos/ativar/pid/{id} + Guardião de Sessão.
 // @author       Weslley Kampa
 // @match        https://www.erpvending.com.br/*
 // @match        https://www.portalmicromarket.com.br/*
@@ -23,8 +23,8 @@
         try {
             const w = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
             w.__VP_INSTALLED__ = w.__VP_INSTALLED__ || {};
-            w.__VP_INSTALLED__['central-micromarket'] = { id: 'central-micromarket', name: 'VendPago - Central MicroMarket', version: '1.2' };
-            try { w.dispatchEvent(new w.CustomEvent('vp-script-registered', { detail: { id: 'central-micromarket', version: '1.2' } })); } catch (_) {}
+            w.__VP_INSTALLED__['central-micromarket'] = { id: 'central-micromarket', name: 'VendPago - Central MicroMarket', version: '1.3' };
+            try { w.dispatchEvent(new w.CustomEvent('vp-script-registered', { detail: { id: 'central-micromarket', version: '1.3' } })); } catch (_) {}
         } catch (_) {}
     })();
     if (window.location.hostname === 'agr3w.github.io') return;
@@ -35,7 +35,7 @@
     // 1. CONFIGURAÇÃO, CONSTANTES & UTILITÁRIOS (CONFIG)
     // =========================================================================
     const CONFIG = {
-        VERSION: '1.2',
+        VERSION: '1.3',
         STORAGE_KEY: 'vp_central_micromarket_v10',
         ERP_ORIGIN: 'https://www.erpvending.com.br',
         MM_ORIGIN: 'https://www.portalmicromarket.com.br',
@@ -955,89 +955,131 @@
             throw new Error(msg || `ERP recusou cadastro da trava (HTTP ${postRes.status})`);
         },
 
-        // ETAPA 3 — Consultar Produto (via ?busca=...), Reativar Inativo, Garantir Categoria & Cadastrar Produto
+        // ETAPA 3 — Consultar Produto (via POST /produtos/listar/format/json), Reativar Inativo, Garantir Categoria & Cadastrar Produto
         async consultarProdutoNoOperador(oid, codigoAlvo, nomeAlvo) {
             await this.garantirOperadorContexto(oid);
             const codNorm = String(codigoAlvo || '').trim().toLowerCase();
             const nomeNorm = normalizarTexto(nomeAlvo || '');
 
-            const extrairDeDoc = (doc) => {
-                const rows = Array.from(doc.querySelectorAll('table tbody tr'));
+            const extrairDeHtmlLinhas = (htmlBruto) => {
+                if (!htmlBruto || !htmlBruto.trim()) return { encontrado: false };
+                // Envolve em <table><tbody> porque DOMParser descarta <tr> solto fora de <table>
+                const wrapped = /<table\b/i.test(htmlBruto) ? htmlBruto : `<table><tbody>${htmlBruto}</tbody></table>`;
+                const doc = sharedParser.parseFromString(wrapped, 'text/html');
+                const rows = Array.from(doc.querySelectorAll('tbody tr, tr[data-product-id]'));
                 let matchParcial = null;
 
                 for (const tr of rows) {
                     const txt = tr.textContent.replace(/\s+/g, ' ').trim();
-                    if (!txt || /nenhum registro|sem registros/i.test(txt)) continue;
-                    const txtLow = txt.toLowerCase();
-                    const txtNorm = normalizarTexto(txt);
-                    const bateCod = Boolean(codNorm && txtLow.includes(codNorm));
-                    const bateNome = Boolean(nomeNorm && txtNorm.includes(nomeNorm));
+                    if (!txt || /nenhum registro|sem registros|nenhum produto/i.test(txt)) continue;
+
+                    const codCel = (tr.querySelector('.pc-product-code')?.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+                    const nomeCelEl = tr.querySelector('.product-name-trunc');
+                    const nomeCel = (nomeCelEl?.getAttribute('title') || nomeCelEl?.textContent || '').replace(/\s+/g, ' ').trim();
+
+                    const bateCod = Boolean(codNorm && (codCel === codNorm || txt.toLowerCase().includes(codNorm)));
+                    const bateNome = Boolean(nomeNorm && (normalizarTexto(nomeCel) === nomeNorm || normalizarTexto(txt).includes(nomeNorm)));
                     if (!bateCod && !bateNome) continue;
 
-                    const linkPid = tr.querySelector('a[href*="/produtos/edit/pid/"], a[href*="/produtos/ativar/pid/"], a[href*="/pid/"]');
+                    const attrPid = (tr.getAttribute('data-product-id') || tr.querySelector('[data-pid]')?.getAttribute('data-pid') || '').trim();
+                    const linkPid = tr.querySelector('a[href*="/produtos/edit/pid/"], a[href*="/produtos/ativar/pid/"], a[href*="/produtos/inativar/pid/"], a[href*="/pid/"]');
                     const hrefPid = linkPid?.getAttribute('href') || '';
-                    const mPid = hrefPid.match(/\/pid\/(\d+)/i) ||
-                                 tr.innerHTML.match(/\/pid\/(\d+)/i) ||
-                                 tr.innerHTML.match(/pid[\/="':\s]+(\d+)/i) ||
-                                 tr.innerHTML.match(/data-id=["'](\d+)["']/i);
-                    const productId = mPid ? mPid[1] : '';
+                    const mPid = hrefPid.match(/\/pid\/(\d+)/i) || tr.innerHTML.match(/\/pid\/(\d+)/i);
+                    const productId = attrPid || (mPid ? mPid[1] : '');
 
-                    const linkAtivar = tr.querySelector('a[href*="/produtos/ativar/"], a[href*="ativar"], a[href*="reativar"], button[data-action*="ativar"]');
+                    // Atenção: nunca usar href*="ativar" pois casa com "/produtos/inativar/"!
+                    const linkAtivar = tr.querySelector('a[href*="/produtos/ativar/"]');
+                    const linkInativar = tr.querySelector('a[href*="/produtos/inativar/"]');
                     let ativarUrl = linkAtivar?.getAttribute('href') || '';
                     if (ativarUrl) {
                         try { ativarUrl = new URL(ativarUrl, CONFIG.ERP_ORIGIN).href; } catch (_) {}
                     }
-                    const badgeInativo = /\binativo\b/i.test(txt) || tr.classList.contains('inativo') || tr.classList.contains('danger');
-                    const isActive = !badgeInativo && !linkAtivar;
 
-                    // Tenta ler o nome real da linha da tabela (útil quando cadastrado como "teste - cola" vs "teste - cola print")
-                    const tds = Array.from(tr.querySelectorAll('td')).map(td => td.textContent.replace(/\s+/g, ' ').trim());
-                    const nomeCelula = tds.find(c => c && !/^\d+$/.test(c) && !/^(ativo|inativo)$/i.test(c) && c.toLowerCase() !== codNorm) || '';
+                    const badgesTexto = Array.from(tr.querySelectorAll('.vendpago-status-badge, .badge, .label'))
+                        .map(b => b.textContent.replace(/\s+/g, ' ').trim());
+                    const temBadgeInativo = badgesTexto.some(t => /^inativ/i.test(t));
+                    const temBadgeAtivo = badgesTexto.some(t => /^ativ/i.test(t));
+                    const isActive = linkAtivar
+                        ? false
+                        : (temBadgeInativo ? false : (Boolean(linkInativar) || temBadgeAtivo || !/\binativo\b/i.test(txt)));
 
                     const item = {
                         encontrado: true,
                         productId,
                         isActive,
                         ativarUrl,
-                        nomeEncontrado: nomeCelula,
+                        nomeEncontrado: nomeCel,
+                        codigoEncontrado: codCel,
                         rawText: txt
                     };
 
-                    // Prioriza match exato pelo código de barras
                     if (bateCod) return item;
                     if (!matchParcial) matchParcial = item;
                 }
                 return matchParcial || { encontrado: false };
             };
 
-            // 1. Busca direta pela query oficial de /produtos (inclui ativos e inativos!)
-            const termosBusca = [];
-            if (codNorm) termosBusca.push(String(codigoAlvo).trim());
-            if (nomeNorm && String(nomeAlvo).trim().toLowerCase() !== codNorm) termosBusca.push(String(nomeAlvo).trim());
+            const consultarViaApiListar = async ({ codigo = '', nome = '', busca = '' }) => {
+                const params = new URLSearchParams();
+                params.set('codigo', codigo);
+                params.set('nome', nome);
+                params.set('preco_custo_de', '');
+                params.set('preco_custo_ate', '');
+                params.set('composto', '');
+                params.set('categoria', '');
+                params.set('fornecedor', '');
+                params.set('situacao', '');
+                params.set('page', '1');
+                params.set('length', '20');
+                params.set('sortColumn', '0');
+                params.set('sortDirection', 'asc');
+                params.set('busca', busca);
 
-            let ultimoDoc = null;
-            for (const termo of termosBusca) {
-                const urlBusca = `${CONFIG.ERP_ORIGIN}/produtos?page=1&length=50&busca=${encodeURIComponent(termo)}&sortColumn=0&sortDirection=asc`;
-                const resBusca = await requestHttp({ method: 'GET', url: urlBusca, timeout: 14000 });
-                if (respostaEhTelaLogin(resBusca)) throw new SessionExpiredError('ERP');
-                if (resBusca.error || resBusca.status !== 200) continue;
-                ultimoDoc = sharedParser.parseFromString(resBusca.responseText, 'text/html');
-                const ach = extrairDeDoc(ultimoDoc);
-                if (ach.encontrado) return ach;
+                const res = await requestHttp({
+                    method: 'POST',
+                    url: `${CONFIG.ERP_ORIGIN}/produtos/listar/format/json`,
+                    data: params.toString(),
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json, text/javascript, */*; q=0.01'
+                    },
+                    timeout: 14000
+                });
+                if (respostaEhTelaLogin(res)) throw new SessionExpiredError('ERP');
+                if (res.error || res.status !== 200) {
+                    logDebug(() => `POST /produtos/listar/format/json falhou (HTTP ${res.status || 0}: ${res.error || 'erro'})`);
+                    return { encontrado: false };
+                }
+
+                const raw = (res.responseText || '').trim();
+                if (raw.startsWith('{')) {
+                    try {
+                        const j = JSON.parse(raw);
+                        logDebug(() => `POST /produtos/listar/format/json (cod="${codigo}" nome="${nome}") -> filtered=${j?.filtered ?? '?'} total=${j?.total ?? '?'}`);
+                        if (j?.html) return extrairDeHtmlLinhas(j.html);
+                    } catch (_) {}
+                }
+                return extrairDeHtmlLinhas(raw);
+            };
+
+            // 1. Busca exata por código via endpoint AJAX oficial (retorna ativos e inativos)
+            if (codNorm) {
+                const porCod = await consultarViaApiListar({ codigo: String(codigoAlvo).trim() });
+                if (porCod.encontrado) return porCod;
             }
 
-            // 2. Fallback: listagem geral (até 100 itens)
-            const res = await requestHttp({
-                method: 'GET',
-                url: `${CONFIG.ERP_ORIGIN}/produtos?page=1&length=100&sortColumn=0&sortDirection=asc`,
-                timeout: 14000
-            });
-            if (respostaEhTelaLogin(res)) throw new SessionExpiredError('ERP');
-            if (res.error || res.status !== 200) throw new Error(`[ERP] Falha ao listar /produtos (HTTP ${res.status || 0})`);
+            // 2. Fallback por nome via endpoint AJAX oficial
+            if (nomeNorm) {
+                const porNome = await consultarViaApiListar({ nome: String(nomeAlvo).trim() });
+                if (porNome.encontrado) return porNome;
+            }
 
-            const doc = sharedParser.parseFromString(res.responseText, 'text/html');
-            const ach = extrairDeDoc(doc);
-            if (ach.encontrado) return ach;
+            // 3. Fallback por busca livre
+            if (codNorm || nomeNorm) {
+                const porBusca = await consultarViaApiListar({ busca: String(codigoAlvo || nomeAlvo).trim() });
+                if (porBusca.encontrado) return porBusca;
+            }
 
             return { encontrado: false };
         },
