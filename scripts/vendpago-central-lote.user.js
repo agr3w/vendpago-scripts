@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         VendPago & PayBlu - Central de Automação em Lote (All-in-One)
 // @namespace    https://portalpayblu.com.br/
-// @version      10.3
-// @description  Central VendPago & PayBlu v10.3: Perfil pessoal por usuário (modal de 1ª configuração para e-mail Private Label, saldo e pulsos) + Guardião de Sessão + escritas ERP serializadas.
+// @version      10.4
+// @description  Central VendPago & PayBlu v10.4: Perfil pessoal por usuário (modal refinado de 1ª configuração para e-mail Private Label, saldo e pulsos) + Guardião de Sessão + escritas ERP serializadas.
 // @author       Weslley Kampa
 // @match        https://www.portalpayblu.com.br/*
 // @match        https://www.erpvending.com.br/*
@@ -27,8 +27,8 @@
         try {
             const w = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
             w.__VP_INSTALLED__ = w.__VP_INSTALLED__ || {};
-            w.__VP_INSTALLED__['central-lote'] = { id: 'central-lote', name: 'VendPago & PayBlu - Central de Automação em Lote', version: '10.3' };
-            try { w.dispatchEvent(new w.CustomEvent('vp-script-registered', { detail: { id: 'central-lote', version: '10.3' } })); } catch (_) {}
+            w.__VP_INSTALLED__['central-lote'] = { id: 'central-lote', name: 'VendPago & PayBlu - Central de Automação em Lote', version: '10.4' };
+            try { w.dispatchEvent(new w.CustomEvent('vp-script-registered', { detail: { id: 'central-lote', version: '10.4' } })); } catch (_) {}
         } catch (_) {}
     })();
     if (window.location.hostname === 'agr3w.github.io') return;
@@ -599,20 +599,21 @@
         }
         .vp-lbl-btn:hover { text-decoration: underline; }
 
-        input[type="text"], input[type="number"], select, textarea {
+        input[type="text"], input[type="email"], input[type="number"], select, textarea {
             width: 100%; background: var(--vp-surface); border: 1.5px solid var(--vp-border-strong);
             border-radius: var(--vp-radius-input); color: var(--vp-text);
             padding: 8px 12px; font-size: 13.5px; font-family: inherit; outline: none;
             transition: border-color 0.15s, box-shadow 0.15s;
         }
-        input[type="text"], input[type="number"], select { height: 40px; }
-        input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
+        input[type="text"], input[type="email"], input[type="number"], select { height: 40px; }
+        input[type="text"]:focus, input[type="email"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
             border-color: var(--vp-blue-mid); box-shadow: 0 0 0 3px rgba(0, 86, 181, 0.13);
         }
 
         .vp-compact-inputs input[type="text"],
+        .vp-compact-inputs input[type="email"],
         .vp-compact-inputs input[type="number"],
-        .vp-compact-inputs select { height: 36px; font-size: 12.5px; padding: 6px 10px; }
+        .vp-compact-inputs select { height: 37px; font-size: 13px; padding: 7px 11px; }
 
         .vp-op-wrap { position: relative; }
         .vp-op-status {
@@ -1037,54 +1038,59 @@
         }
         /* MODAL MEU PERFIL (1ª CONFIGURAÇÃO / PREFERÊNCIAS POR USUÁRIO) */
         #vp-profile-overlay {
-            position: absolute; inset: 0; background: rgba(15, 23, 42, 0.54);
-            backdrop-filter: blur(4px); z-index: 40; display: none;
-            align-items: center; justify-content: center; padding: 18px;
+            position: absolute; inset: 0; background: rgba(15, 23, 42, 0.48);
+            backdrop-filter: blur(5px); z-index: 40; display: none;
+            align-items: center; justify-content: center; padding: 20px;
         }
         #vp-profile-overlay.open { display: flex; animation: vpFadeOverlay 0.18s ease forwards; }
         .vp-profile-card {
-            width: 100%; max-width: 500px; background: #ffffff; border-radius: 14px;
-            border: 1px solid var(--vp-border); border-top: 4px solid var(--vp-blue);
-            box-shadow: 0 24px 60px rgba(0, 32, 66, 0.32); overflow: hidden;
-            display: flex; flex-direction: column; animation: vpSpringIn 0.22s ease;
+            width: 100%; max-width: 488px; background: #ffffff; border-radius: 16px;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            box-shadow: 0 28px 64px rgba(0, 32, 66, 0.28), 0 2px 8px rgba(15, 23, 42, 0.06);
+            overflow: hidden; display: flex; flex-direction: column; animation: vpSpringIn 0.22s ease;
         }
         .vp-profile-head {
-            padding: 15px 18px 12px; background: #f8fafc; border-bottom: 1px solid var(--vp-border);
-            display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+            padding: 18px 20px 14px; background: #ffffff; border-bottom: 1px solid #eef2f7;
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
         }
-        .vp-profile-head h4 { margin: 0; font-size: 15px; font-weight: 800; color: var(--vp-navy); }
-        .vp-profile-head p { margin: 3px 0 0; font-size: 12px; color: var(--vp-muted); line-height: 1.4; }
-        .vp-profile-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 13px; }
+        .vp-profile-head-left { display: flex; align-items: flex-start; gap: 11px; }
+        .vp-profile-ico {
+            width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+            background: var(--vp-blue-soft); color: var(--vp-blue);
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .vp-profile-head h4 { margin: 0; font-size: 15px; font-weight: 800; color: var(--vp-navy); letter-spacing: -0.2px; }
+        .vp-profile-head p { margin: 3px 0 0; font-size: 12.5px; color: var(--vp-muted); line-height: 1.4; }
+        .vp-profile-body { padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 14px; }
         .vp-profile-sec-lbl {
-            font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.45px;
-            color: var(--vp-blue); margin-bottom: -4px;
+            font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.55px;
+            color: var(--vp-muted); margin-bottom: -4px;
         }
+        .vp-profile-sep { height: 1px; background: #eef2f7; margin: 2px 0; }
         .vp-profile-grid-2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 10px; }
-        .vp-profile-grid-3 { display: grid; grid-template-columns: 1.4fr 0.85fr 0.75fr; gap: 10px; }
+        .vp-profile-grid-3 { display: grid; grid-template-columns: 1.45fr 0.85fr 0.7fr; gap: 10px; }
         .vp-profile-err {
-            display: none; padding: 8px 11px; border-radius: 8px; font-size: 12px; font-weight: 600;
+            display: none; padding: 9px 12px; border-radius: 9px; font-size: 12px; font-weight: 600;
             background: var(--vp-err-bg); border: 1px solid var(--vp-err-border); color: var(--vp-err);
         }
         .vp-profile-err.show { display: block; }
-        .vp-profile-note {
-            font-size: 11.5px; color: var(--vp-muted); background: #f8fafc;
-            border: 1px solid var(--vp-border); border-radius: 8px; padding: 8px 10px; line-height: 1.4;
-        }
         .vp-profile-foot {
-            padding: 12px 18px; background: #f8fafc; border-top: 1px solid var(--vp-border);
-            display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+            padding: 13px 20px; background: #f8fafc; border-top: 1px solid #eef2f7;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
         }
+        .vp-profile-foot-hint { font-size: 11.5px; color: var(--vp-muted); font-weight: 500; }
+        .vp-profile-foot-btns { display: inline-flex; align-items: center; gap: 8px; }
         .vp-collapse-summary.warn { color: var(--vp-warn); font-weight: 700; }
     `;
     shadow.appendChild(style);
 
     // =========================================================================
-    // HTML DO COMMAND CENTER v10.3
+    // HTML DO COMMAND CENTER v10.4
     // =========================================================================
     const container = document.createElement('div');
     container.innerHTML = `
         <button id="vp-allinone-btn" type="button">
-            ${svgIcon('zap', 15)} <span>Central Lote v10.3</span> <kbd>Alt+M</kbd>
+            ${svgIcon('zap', 15)} <span>Central Lote v10.4</span> <kbd>Alt+M</kbd>
         </button>
 
         <div id="vp-minidock">
@@ -1107,7 +1113,7 @@
                 <div class="vp-topbar">
                     <div class="vp-brand">
                         <div class="vp-brand-icon">${svgIcon('zap', 17)}</div>
-                        <h3>Central VendPago <span class="vp-badge">v10.3</span></h3>
+                        <h3>Central VendPago <span class="vp-badge">v10.4</span></h3>
                     </div>
 
                     <div class="vp-topbar-right">
@@ -1468,21 +1474,24 @@
                 <div id="vp-profile-overlay" role="dialog" aria-modal="true" aria-labelledby="vp-prof-title">
                     <div class="vp-profile-card">
                         <div class="vp-profile-head">
-                            <div>
-                                <h4 id="vp-prof-title">Configurar Meu Perfil de Bancada</h4>
-                                <p id="vp-prof-subtitle">Defina o seu e-mail Private Label e os valores padrão usados nos seus testes.</p>
+                            <div class="vp-profile-head-left">
+                                <span class="vp-profile-ico">${svgIcon('users', 16)}</span>
+                                <div>
+                                    <h4 id="vp-prof-title">Meu Perfil de Bancada</h4>
+                                    <p id="vp-prof-subtitle">Configure seu e-mail Private Label e os valores padrão de teste.</p>
+                                </div>
                             </div>
                             <button type="button" class="vp-icon-btn icon-only" id="vp-prof-close" title="Fechar">${svgIcon('close', 14)}</button>
                         </div>
                         <div class="vp-profile-body vp-compact-inputs">
-                            <div class="vp-profile-sec-lbl">Usuário Private Label (PayBlu)</div>
+                            <div class="vp-profile-sec-lbl">Private Label (PayBlu)</div>
                             <div class="vp-field">
-                                <label class="vp-lbl" for="vp-prof-email"><span>Seu e-mail Private Label</span></label>
+                                <label class="vp-lbl" for="vp-prof-email"><span>Seu e-mail</span></label>
                                 <input type="email" id="vp-prof-email" placeholder="seu.email@empresa.com" autocomplete="email" />
                             </div>
                             <div class="vp-profile-grid-2">
                                 <div class="vp-field">
-                                    <label class="vp-lbl" for="vp-prof-nome"><span>Nome exibido no PayBlu</span></label>
+                                    <label class="vp-lbl" for="vp-prof-nome"><span>Nome exibido</span></label>
                                     <input type="text" id="vp-prof-nome" placeholder="Ex: João · Bancada" />
                                 </div>
                                 <div class="vp-field">
@@ -1491,7 +1500,9 @@
                                 </div>
                             </div>
 
-                            <div class="vp-profile-sec-lbl">Padrão de Pulso (Bancada)</div>
+                            <div class="vp-profile-sep"></div>
+
+                            <div class="vp-profile-sec-lbl">Padrão de Pulso</div>
                             <div class="vp-profile-grid-3">
                                 <div class="vp-field">
                                     <label class="vp-lbl" for="vp-prof-pulso-desc"><span>Descrição</span></label>
@@ -1508,13 +1519,13 @@
                             </div>
 
                             <div class="vp-profile-err" id="vp-prof-err"></div>
-                            <div class="vp-profile-note">
-                                Salvo localmente no seu navegador (vale no ERP e no PayBlu). Você pode editar quando quiser em <strong>Ferramentas → Meu Perfil</strong>.
-                            </div>
                         </div>
                         <div class="vp-profile-foot">
-                            <button type="button" class="vp-icon-btn" id="vp-prof-skip">Configurar depois</button>
-                            <button type="button" class="vp-btn-run" id="vp-prof-save">${svgIcon('save', 13)} Salvar meu perfil</button>
+                            <span class="vp-profile-foot-hint">Salvo localmente · ERP e PayBlu</span>
+                            <div class="vp-profile-foot-btns">
+                                <button type="button" class="vp-icon-btn" id="vp-prof-skip">Depois</button>
+                                <button type="button" class="vp-btn-run" id="vp-prof-save">${svgIcon('save', 13)} Salvar perfil</button>
+                            </div>
                         </div>
                     </div>
                 </div>

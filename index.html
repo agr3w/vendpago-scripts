@@ -3,46 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VendPago Scripts</title>
-  <meta name="description" content="Central minimalista de instalação e atualização dos userscripts VendPago.">
+  <title>VendPago — Scripts</title>
+  <meta name="description" content="Portal oficial de scripts e atualizações da equipe VendPago.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --vp-navy: #003366;
+      --vp-navy: #002b5c;
       --vp-blue: #00519c;
       --vp-blue-mid: #0056b5;
-      --vp-blue-soft: #eef6fc;
-      --vp-bg: #f4f7fa;
-      --vp-surface: #ffffff;
-      --vp-surface-alt: #f8fafc;
-      --vp-border: #e2e8f0;
-      --vp-border-strong: #cbd5e1;
-      --vp-text: #0f172a;
-      --vp-text-2: #475569;
-      --vp-muted: #64748b;
+      --vp-canvas: #ffffff;
+      --vp-subtle: #f8fafc;
+      --vp-hover: #f6f9fc;
+      --vp-line: #e6ecf2;
+      --vp-line-strong: #d1dce6;
+      --vp-ink: #0c1829;
+      --vp-ink-2: #475569;
+      --vp-muted: #7b8ba1;
       --vp-ok: #047857;
-      --vp-ok-bg: #ecfdf5;
-      --vp-ok-border: #a7f3d0;
+      --vp-ok-dot: #10b981;
       --vp-warn: #b45309;
-      --vp-warn-bg: #fffbeb;
-      --vp-warn-border: #fcd34d;
-      --vp-radius: 14px;
+      --vp-warn-dot: #f59e0b;
+      --vp-warn-tint: #fffdf5;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', 'Consolas', monospace;
       color-scheme: light;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
 
+    html { background: var(--vp-canvas); }
+
     body {
       margin: 0;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: var(--vp-bg);
-      color: var(--vp-text);
-      line-height: 1.45;
+      font-family: var(--font-sans);
+      background: var(--vp-canvas);
+      color: var(--vp-ink);
+      line-height: 1.5;
       -webkit-font-smoothing: antialiased;
+      border-top: 3px solid var(--vp-blue);
     }
 
     :where(a:any-link, button, summary):focus-visible {
-      outline: 3px solid var(--vp-blue-mid);
-      outline-offset: 2px;
+      outline: 2px solid var(--vp-blue-mid);
+      outline-offset: 3px;
+      border-radius: 4px;
     }
 
     .skip-link:where(:not(:focus-within, :active)) {
@@ -56,489 +62,439 @@
 
     .skip-link:focus-visible {
       position: fixed;
-      top: 10px;
-      left: 10px;
+      top: 12px;
+      left: 12px;
       z-index: 100;
       background: var(--vp-navy);
-      color: #fff;
+      color: #ffffff;
       padding: 8px 14px;
-      border-radius: 8px;
+      border-radius: 6px;
       font-weight: 700;
       text-decoration: none;
     }
 
-    .wrap {
+    .shell {
       width: 100%;
-      max-width: 860px;
+      max-width: 880px;
       margin-inline: auto;
-      padding-inline: 18px;
+      padding-inline: 24px;
     }
 
-    /* Header compacto VendPago */
-    .topbar {
-      background: linear-gradient(135deg, #002852 0%, #00478f 100%);
-      color: #ffffff;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .topbar-inner {
+    /* Header editorial aberto (sem barra pesada) */
+    .masthead {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      min-block-size: 58px;
-      padding-block: 10px;
+      gap: 16px;
+      padding-block: 22px 18px;
+      border-bottom: 1px solid var(--vp-line);
     }
 
     .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-ico {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-
-    .brand h1 {
-      margin: 0;
-      font-size: 1.05rem;
-      font-weight: 800;
-      letter-spacing: -0.01em;
-    }
-
-    .top-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .top-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #ffffff;
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #94a3b8;
-      flex-shrink: 0;
-    }
-
-    .dot.ok { background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22); }
-    .dot.warn { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25); }
-    .dot.idle { background: #94a3b8; }
-
-    .top-link {
-      color: rgba(255, 255, 255, 0.85);
+      gap: 10px;
       text-decoration: none;
-      font-size: 0.8rem;
-      font-weight: 600;
-      padding: 6px 10px;
-      border-radius: 8px;
+      color: inherit;
     }
 
-    .top-link:hover {
-      background: rgba(255, 255, 255, 0.14);
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--vp-navy);
       color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: -0.04em;
     }
 
-    /* Main */
-    main {
-      padding-block: 22px 40px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+    .brand-name {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--vp-navy);
+      letter-spacing: -0.02em;
     }
 
-    /* Faixa única de status */
-    .status-bar {
+    .brand-slash {
+      color: var(--vp-line-strong);
+      font-weight: 400;
+      margin-inline: 2px;
+    }
+
+    .brand-section {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--vp-muted);
+    }
+
+    .masthead-right {
       display: flex;
       align-items: center;
+      gap: 18px;
+      font-size: 0.82rem;
+    }
+
+    .nav-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--vp-ink-2);
+      font-weight: 600;
+    }
+
+    .nav-link {
+      color: var(--vp-muted);
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.14s ease;
+    }
+
+    .nav-link:hover { color: var(--vp-navy); }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+      background: #cbd5e1;
+    }
+
+    .dot.ok { background: var(--vp-ok-dot); }
+    .dot.warn { background: var(--vp-warn-dot); }
+    .dot.missing { background: transparent; border: 1.5px solid #94a3b8; }
+
+    /* Hero tipográfico limpo (sem card em volta) */
+    .hero {
+      padding-block: 34px 26px;
+      display: flex;
+      align-items: flex-end;
       justify-content: space-between;
-      gap: 12px;
+      gap: 20px;
       flex-wrap: wrap;
-      padding: 13px 16px;
-      border-radius: var(--vp-radius);
-      background: var(--vp-surface);
-      border: 1.5px solid var(--vp-border);
-      box-shadow: 0 2px 10px rgba(0, 51, 102, 0.05);
     }
 
-    .status-bar[data-state="ok"] {
-      background: var(--vp-ok-bg);
-      border-color: var(--vp-ok-border);
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--vp-blue);
+      margin-bottom: 6px;
     }
 
-    .status-bar[data-state="warn"] {
-      background: var(--vp-warn-bg);
-      border-color: var(--vp-warn-border);
+    .hero[data-state="ok"] .hero-kicker { color: var(--vp-ok); }
+    .hero[data-state="warn"] .hero-kicker { color: var(--vp-warn); }
+
+    .hero h1 {
+      margin: 0;
+      font-size: 1.72rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.18;
+      color: var(--vp-navy);
     }
 
-    .status-bar[data-state="setup"] {
-      background: var(--vp-blue-soft);
-      border-color: #bfdbfe;
+    .hero-sub {
+      margin: 6px 0 0;
+      font-size: 0.9rem;
+      color: var(--vp-ink-2);
+      max-width: 540px;
     }
 
-    .status-msg {
+    .hero-actions {
       display: flex;
       align-items: center;
       gap: 10px;
-      min-width: 220px;
-      flex: 1;
-    }
-
-    .status-ico {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-      background: #ffffff;
-      border: 1px solid var(--vp-border);
-      display: grid;
-      place-items: center;
-      color: var(--vp-blue);
-      flex-shrink: 0;
-    }
-
-    .status-bar[data-state="ok"] .status-ico { color: var(--vp-ok); border-color: var(--vp-ok-border); }
-    .status-bar[data-state="warn"] .status-ico { color: var(--vp-warn); border-color: var(--vp-warn-border); }
-
-    .status-title {
-      margin: 0;
-      font-size: 0.94rem;
-      font-weight: 800;
-      color: var(--vp-text);
-    }
-
-    .status-sub {
-      margin: 1px 0 0;
-      font-size: 0.8rem;
-      color: var(--vp-text-2);
-    }
-
-    .status-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
       flex-wrap: wrap;
     }
 
-    /* Botões */
+    /* Botões precisos VendPago */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
       min-block-size: 34px;
-      padding: 6px 13px;
-      border-radius: 9px;
+      padding: 0 14px;
+      border-radius: 7px;
       font-family: inherit;
       font-size: 0.82rem;
       font-weight: 700;
       text-decoration: none;
       cursor: pointer;
-      border: 1px solid var(--vp-border-strong);
-      background: #ffffff;
-      color: var(--vp-text);
+      border: 1px solid transparent;
       white-space: nowrap;
-      transition: background-color 0.14s ease, border-color 0.14s ease;
+      transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
     }
-
-    .btn:hover { background: var(--vp-blue-soft); border-color: var(--vp-blue-mid); color: var(--vp-navy); }
 
     .btn-primary {
-      background: linear-gradient(135deg, var(--vp-blue), var(--vp-blue-mid));
-      border-color: transparent;
+      background: var(--vp-navy);
       color: #ffffff;
     }
 
-    .btn-primary:hover {
-      background: linear-gradient(135deg, var(--vp-navy), var(--vp-blue));
-      border-color: transparent;
-      color: #ffffff;
-    }
+    .btn-primary:hover { background: var(--vp-blue); }
 
     .btn-warn {
       background: #d97706;
-      border-color: transparent;
       color: #ffffff;
     }
 
-    .btn-warn:hover {
-      background: #b45309;
-      border-color: transparent;
-      color: #ffffff;
-    }
+    .btn-warn:hover { background: #b45309; }
 
-    .btn-ghost {
+    .btn-subtle {
       background: transparent;
-      border-color: transparent;
-      color: var(--vp-muted);
-      padding-inline: 9px;
+      color: var(--vp-ink-2);
+      border-color: var(--vp-line-strong);
     }
 
-    .btn-ghost:hover {
-      background: var(--vp-surface-alt);
-      border-color: var(--vp-border);
+    .btn-subtle:hover {
+      border-color: var(--vp-navy);
       color: var(--vp-navy);
+      background: var(--vp-subtle);
     }
 
-    .btn-icon {
-      padding: 6px;
-      min-inline-size: 34px;
-    }
-
-    /* Banner discreto após clicar em instalar/atualizar */
-    .reload-hint {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 9px 14px;
-      border-radius: 10px;
-      background: #0f172a;
-      color: #f8fafc;
-      font-size: 0.82rem;
+    .btn-quiet {
+      background: transparent;
+      color: var(--vp-muted);
+      padding-inline: 8px;
       font-weight: 600;
     }
 
-    .reload-hint.show { display: flex; }
+    .btn-quiet:hover { color: var(--vp-blue); }
 
-    /* Lista unificada dos scripts */
-    .scripts-panel {
-      background: var(--vp-surface);
-      border: 1.5px solid var(--vp-border);
-      border-radius: var(--vp-radius);
-      box-shadow: 0 2px 14px rgba(0, 51, 102, 0.05);
-      overflow: hidden;
-    }
-
-    .script-row {
-      display: flex;
+    /* Faixa discreta de retorno pós-instalação */
+    .reload-bar {
+      display: none;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      border-radius: 8px;
+      background: var(--vp-navy);
+      color: #ffffff;
+      font-size: 0.83rem;
+      font-weight: 500;
+    }
+
+    .reload-bar.show { display: flex; }
+
+    .reload-bar .btn {
+      background: #ffffff;
+      color: var(--vp-navy);
+      min-block-size: 30px;
+      padding: 0 12px;
+      font-size: 0.78rem;
+    }
+
+    .reload-bar .btn:hover { background: #e2ecf7; }
+
+    /* Lista tabular com hairlines (zero cards) */
+    .catalog {
+      margin-top: 4px;
+    }
+
+    .catalog-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 92px 148px 110px;
       gap: 14px;
-      padding: 13px 16px;
-      border-bottom: 1px solid var(--vp-border);
+      padding: 0 8px 10px;
+      border-bottom: 1px solid var(--vp-line-strong);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--vp-muted);
+    }
+
+    .catalog-head span:last-child { text-align: right; }
+
+    .script-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 92px 148px 110px;
+      align-items: center;
+      gap: 14px;
+      padding: 15px 8px;
+      border-bottom: 1px solid var(--vp-line);
       transition: background-color 0.12s ease;
     }
 
-    .script-row:last-child { border-bottom: none; }
-    .script-row:hover { background: #fafcff; }
-    .script-row[data-status="outdated"] { background: #fffdf5; }
-    .script-row[data-status="outdated"]:hover { background: #fffbeb; }
+    .script-row:hover { background: var(--vp-hover); }
+    .script-row[data-status="outdated"] { background: var(--vp-warn-tint); }
+    .script-row[data-status="outdated"]:hover { background: #fef9e7; }
 
-    .row-left {
+    .col-main {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 12px;
       min-width: 0;
-      flex: 1;
     }
 
     .row-ico {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: var(--vp-blue-soft);
       color: var(--vp-blue);
-      display: grid;
-      place-items: center;
+      margin-top: 2px;
       flex-shrink: 0;
     }
 
-    .script-row[data-status="ok"] .row-ico {
-      background: var(--vp-ok-bg);
-      color: var(--vp-ok);
-    }
+    .script-row[data-status="ok"] .row-ico { color: var(--vp-ok); }
+    .script-row[data-status="outdated"] .row-ico { color: var(--vp-warn); }
 
-    .script-row[data-status="outdated"] .row-ico {
-      background: var(--vp-warn-bg);
-      color: var(--vp-warn);
-    }
+    .row-text { min-width: 0; }
 
-    .row-info {
-      min-width: 0;
-      flex: 1;
-    }
-
-    .row-title-line {
+    .row-title {
       display: flex;
-      align-items: center;
-      gap: 7px;
+      align-items: baseline;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
     .row-name {
       margin: 0;
-      font-size: 0.94rem;
-      font-weight: 800;
-      color: var(--vp-navy);
+      font-size: 0.93rem;
+      font-weight: 700;
+      color: var(--vp-ink);
+      letter-spacing: -0.01em;
     }
 
-    .tag-req {
-      font-size: 0.68rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: var(--vp-blue-soft);
-      color: var(--vp-blue);
-      border: 1px solid #bfdbfe;
-    }
-
-    kbd {
-      font-family: 'Consolas', 'SFMono-Regular', monospace;
+    .row-note {
       font-size: 0.72rem;
       font-weight: 700;
-      background: var(--vp-surface-alt);
-      color: var(--vp-text-2);
-      padding: 1px 6px;
-      border-radius: 5px;
-      border: 1px solid var(--vp-border-strong);
+      color: var(--vp-blue);
     }
 
     .row-desc {
       margin: 2px 0 0;
       font-size: 0.81rem;
-      color: var(--vp-text-2);
+      color: var(--vp-ink-2);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .row-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
+    .col-shortcut {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--vp-ink-2);
+      white-space: nowrap;
     }
 
-    .state-badge {
+    .col-status {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
+      gap: 7px;
+      font-size: 0.8rem;
       white-space: nowrap;
-      border: 1px solid var(--vp-border);
-      background: var(--vp-surface-alt);
+    }
+
+    .ver-mono {
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: var(--vp-ink);
+    }
+
+    .status-label {
+      font-size: 0.78rem;
       color: var(--vp-muted);
     }
 
-    .state-badge.ok {
-      background: var(--vp-ok-bg);
-      border-color: var(--vp-ok-border);
-      color: var(--vp-ok);
-    }
+    .script-row[data-status="outdated"] .ver-mono { color: var(--vp-warn); }
+    .script-row[data-status="missing"] .ver-mono { color: var(--vp-muted); font-weight: 500; }
 
-    .state-badge.outdated {
-      background: var(--vp-warn-bg);
-      border-color: var(--vp-warn-border);
-      color: var(--vp-warn);
-    }
-
-    /* Acordeões discretos abaixo da lista (Modern Web Guidance) */
-    .help-stack {
+    .col-action {
       display: flex;
-      flex-direction: column;
-      gap: 8px;
+      justify-content: flex-end;
     }
 
-    details.help-item {
-      background: var(--vp-surface);
-      border: 1px solid var(--vp-border);
-      border-radius: 11px;
+    /* Ajuda minimalista com linhas finas (sem cards) */
+    .docs {
+      margin-top: 30px;
+      border-top: 1px solid var(--vp-line);
     }
 
-    details.help-item > summary {
+    details.doc-item {
+      border-bottom: 1px solid var(--vp-line);
+    }
+
+    details.doc-item > summary {
       list-style: none;
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 11px 15px;
+      gap: 10px;
+      padding: 13px 4px;
       cursor: pointer;
-      font-size: 0.84rem;
-      font-weight: 700;
-      color: var(--vp-text-2);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--vp-ink-2);
       user-select: none;
-      border-radius: 11px;
     }
 
-    details.help-item > summary:hover { color: var(--vp-navy); background: var(--vp-surface-alt); }
-    details.help-item > summary::-webkit-details-marker { display: none; }
+    details.doc-item > summary:hover { color: var(--vp-navy); }
+    details.doc-item > summary::-webkit-details-marker { display: none; }
 
-    details.help-item > summary::before {
+    details.doc-item > summary::before {
       content: "";
-      inline-size: 0.85em;
-      block-size: 0.85em;
+      inline-size: 0.8em;
+      block-size: 0.8em;
       flex-shrink: 0;
-      background-color: currentColor;
-      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat center / contain;
+      background-color: var(--vp-muted);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat center / contain;
       rotate: -90deg;
     }
 
-    details.help-item[open] > summary::before { rotate: 0deg; }
+    details.doc-item[open] > summary::before { rotate: 0deg; }
 
     @media (prefers-reduced-motion: no-preference) {
-      details.help-item > summary::before { transition: rotate 0.18s ease; }
-      details.help-item::details-content {
+      details.doc-item > summary::before { transition: rotate 0.18s ease; }
+      details.doc-item::details-content {
         interpolate-size: allow-keywords;
         overflow: clip;
         contain: layout;
         transition: block-size 0.22s ease, content-visibility 0.22s ease allow-discrete;
       }
-      details.help-item:not([open])::details-content { block-size: 0; }
+      details.doc-item:not([open])::details-content { block-size: 0; }
     }
 
-    .help-body {
-      padding: 2px 16px 14px 33px;
+    .doc-body {
+      padding: 2px 8px 16px 26px;
       font-size: 0.83rem;
-      color: var(--vp-text-2);
+      color: var(--vp-ink-2);
+      max-width: 720px;
     }
 
-    .help-body ol, .help-body ul {
+    .doc-body ol, .doc-body ul {
       margin: 4px 0 0;
       padding-left: 18px;
     }
 
-    .help-body li + li { margin-top: 5px; }
-    .help-body a { color: var(--vp-blue); font-weight: 700; }
-
-    .shortcuts-inline {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 14px;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--vp-border);
-      font-size: 0.8rem;
+    .doc-body li + li { margin-top: 5px; }
+    .doc-body a { color: var(--vp-blue); font-weight: 600; text-underline-offset: 2px; }
+    .doc-body code {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--vp-navy);
+      background: var(--vp-subtle);
+      padding: 1px 5px;
+      border-radius: 4px;
     }
 
-    .site-foot {
-      text-align: center;
+    .foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-block: 24px 36px;
       font-size: 0.76rem;
       color: var(--vp-muted);
-      padding-bottom: 24px;
     }
 
     .sr-live {
@@ -550,9 +506,18 @@
       white-space: nowrap;
     }
 
-    @media (max-width: 680px) {
-      .script-row { flex-direction: column; align-items: stretch; gap: 10px; }
-      .row-right { justify-content: space-between; }
+    @media (max-width: 720px) {
+      .shell { padding-inline: 16px; }
+      .catalog-head { display: none; }
+      .script-row {
+        grid-template-columns: 1fr auto;
+        grid-template-areas: "main action" "status shortcut";
+        gap: 8px 12px;
+      }
+      .col-main { grid-area: main; }
+      .col-action { grid-area: action; }
+      .col-status { grid-area: status; padding-left: 28px; }
+      .col-shortcut { grid-area: shortcut; text-align: right; }
       .row-desc { white-space: normal; }
     }
   </style>
@@ -560,92 +525,89 @@
 <body>
   <a href="#main-content" class="skip-link">Ir para os scripts</a>
 
-  <header class="topbar">
-    <div class="wrap topbar-inner">
-      <div class="brand">
-        <div class="brand-ico" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
-          </svg>
-        </div>
-        <h1>VendPago Scripts</h1>
-      </div>
-
-      <div class="top-right">
-        <span class="top-pill" id="top-pill">
-          <span class="dot idle" id="top-dot" aria-hidden="true"></span>
-          <span id="top-pill-txt">Verificando...</span>
+  <div class="shell">
+    <header class="masthead">
+      <a class="brand" href="./">
+        <span class="brand-mark" aria-hidden="true">VP</span>
+        <span>
+          <span class="brand-name">VendPago</span>
+          <span class="brand-slash">/</span>
+          <span class="brand-section">Scripts</span>
         </span>
-        <a class="top-link" href="https://github.com/agr3w/vendpago-scripts" target="_blank" rel="noopener">GitHub ↗</a>
+      </a>
+
+      <div class="masthead-right">
+        <span class="nav-counter">
+          <span class="dot" id="nav-dot" aria-hidden="true"></span>
+          <span id="nav-count">Verificando…</span>
+        </span>
+        <a class="nav-link" href="https://github.com/agr3w/vendpago-scripts" target="_blank" rel="noopener">GitHub ↗</a>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <main id="main-content" tabindex="-1" class="wrap">
-    <div id="live-announcer" class="sr-live" aria-live="polite" aria-atomic="true"></div>
+    <main id="main-content" tabindex="-1">
+      <div id="live-announcer" class="sr-live" aria-live="polite" aria-atomic="true"></div>
 
-    <!-- Faixa compacta de status -->
-    <section class="status-bar" id="status-bar" data-state="setup" aria-labelledby="status-title">
-      <div class="status-msg">
-        <div class="status-ico" id="status-ico" aria-hidden="true"></div>
+      <section class="hero" id="hero" data-state="setup" aria-labelledby="hero-title">
         <div>
-          <h2 class="status-title" id="status-title">Verificando navegador...</h2>
-          <p class="status-sub" id="status-sub">Comparando seus scripts com a última versão oficial.</p>
-        </div>
-      </div>
-      <div class="status-actions" id="status-actions"></div>
-    </section>
-
-    <!-- Aviso rápido pós-clique -->
-    <div class="reload-hint" id="reload-hint">
-      <span>Finalizou a instalação ou atualização no Tampermonkey?</span>
-      <button type="button" class="btn btn-primary" id="btn-reload-page">Atualizar status (F5)</button>
-    </div>
-
-    <!-- Lista unificada e limpa dos 5 scripts -->
-    <section class="scripts-panel" id="scripts-panel" aria-label="Scripts da suíte VendPago">
-      <!-- Renderizado dinamicamente -->
-    </section>
-
-    <!-- Ajuda recolhida (zero poluição visual) -->
-    <section class="help-stack" aria-label="Ajuda rápida">
-      <details class="help-item" id="help-setup">
-        <summary>Primeira vez neste PC? Instalar Tampermonkey (Chrome / Edge)</summary>
-        <div class="help-body">
-          <ol>
-            <li>Instale a extensão:
-              <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener">Chrome ↗</a> ·
-              <a href="https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd" target="_blank" rel="noopener">Edge ↗</a>.
-            </li>
-            <li>No Chrome, abra <code>chrome://extensions</code> → <strong>Detalhes</strong> do Tampermonkey → ative <strong>Permitir scripts de usuário</strong> (ou Modo Desenvolvedor).</li>
-            <li>Clique em <strong>Instalar</strong> nos itens acima (começando pelo <strong>Guardião de Sessão</strong>) e recarregue esta página (<code>F5</code>).</li>
-          </ol>
-        </div>
-      </details>
-
-      <details class="help-item">
-        <summary>Atalhos, configuração do Guardião (Alt+S) e atualizações automáticas</summary>
-        <div class="help-body">
-          <ul>
-            <li><strong>Guardião de Sessão (<kbd>Alt+S</kbd>):</strong> salve seu login do ERP uma única vez — fica guardado só no seu computador, evita quedas e avisa quando sair versão nova.</li>
-            <li><strong>Central Lote (<kbd>Alt+M</kbd>):</strong> na 1ª abertura, configure seu próprio e-mail Private Label e pulsos (editável em <em>Ferramentas → Meu Perfil</em>).</li>
-            <li><strong>Auto-update:</strong> depois de instalados por aqui, todos os scripts se atualizam sozinhos pelo GitHub (ou em 1 clique em <em>Tampermonkey → Verificar atualizações</em>).</li>
-          </ul>
-          <div class="shortcuts-inline">
-            <span><kbd>Alt+S</kbd> Guardião</span>
-            <span><kbd>Alt+M</kbd> Central Lote</span>
-            <span><kbd>Alt+V</kbd> Central VendTEF</span>
-            <span><kbd>Alt+P</kbd> Cadastro PayBlu</span>
-            <span><kbd>Esc</kbd> Fechar modal</span>
+          <div class="hero-kicker">
+            <span class="dot" id="hero-dot" aria-hidden="true"></span>
+            <span id="hero-kicker-txt">Verificando navegador</span>
           </div>
+          <h1 id="hero-title">Consultando scripts instalados…</h1>
+          <p class="hero-sub" id="hero-sub">Comparando as versões deste navegador com o catálogo oficial.</p>
         </div>
-      </details>
-    </section>
-  </main>
+        <div class="hero-actions" id="hero-actions"></div>
+      </section>
 
-  <footer class="site-foot wrap" id="site-foot">
-    Suíte VendPago · Atualização automática via agr3w/vendpago-scripts
-  </footer>
+      <div class="reload-bar" id="reload-bar">
+        <span>Concluiu a instalação ou atualização no Tampermonkey?</span>
+        <button type="button" class="btn" id="btn-reload-now">Validar agora</button>
+      </div>
+
+      <section class="catalog" aria-label="Lista oficial de scripts">
+        <div class="catalog-head" aria-hidden="true">
+          <span>Ferramenta</span>
+          <span>Atalho</span>
+          <span>Versão</span>
+          <span>Ação</span>
+        </div>
+        <div id="catalog-list"></div>
+      </section>
+
+      <section class="docs" aria-label="Instruções rápidas">
+        <details class="doc-item" id="doc-setup">
+          <summary>Primeira vez neste computador? Instalar Tampermonkey</summary>
+          <div class="doc-body">
+            <ol>
+              <li>Instale a extensão Tampermonkey:
+                <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener">Google Chrome ↗</a> ou
+                <a href="https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd" target="_blank" rel="noopener">Microsoft Edge ↗</a>.
+              </li>
+              <li>No Chrome, abra <code>chrome://extensions</code>, clique em <strong>Detalhes</strong> do Tampermonkey e habilite <strong>Permitir scripts de usuário</strong> (ou Modo Desenvolvedor).</li>
+              <li>Clique em <strong>Instalar</strong> nos scripts acima — começando pelo <strong>Guardião de Sessão</strong> — e recarregue esta página (<code>F5</code>).</li>
+            </ol>
+          </div>
+        </details>
+
+        <details class="doc-item">
+          <summary>Como configurar o Guardião, Meu Perfil e atualizações automáticas</summary>
+          <div class="doc-body">
+            <ul>
+              <li><strong>Guardião de Sessão (<code>Alt+S</code>):</strong> salve seu login do ERP uma vez para manter os portais ativos e receber avisos quando houver nova versão. As credenciais ficam apenas no seu computador.</li>
+              <li><strong>Central Lote (<code>Alt+M</code>):</strong> na primeira abertura, informe seu próprio e-mail Private Label e valores padrão de pulso (editável depois em <em>Ferramentas → Meu Perfil</em>).</li>
+              <li><strong>Atualização automática:</strong> depois da primeira instalação por este portal, o Tampermonkey atualiza todos os scripts sozinho. Para forçar na hora, use <em>Tampermonkey → Verificar atualizações de scripts</em>.</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span id="foot-left">VendPago · Catálogo oficial de automação</span>
+      <span id="foot-right">agr3w/vendpago-scripts</span>
+    </footer>
+  </div>
 
   <script>
     (function () {
@@ -656,23 +618,19 @@
         layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
         creditCard: '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
         cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
-        box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
-        check: '<polyline points="20 6 9 17 4 12"/>',
-        alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
-        download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
-        refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>'
+        box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>'
       };
 
       const SHORT_DESC = {
-        'guardiao-sessao': 'Mantém login ativo nos portais, faz auto-relogin e avisa atualizações.',
+        'guardiao-sessao': 'Mantém sessões ativas, faz auto-relogin no ERP e avisa atualizações.',
         'central-lote': 'Operador, plano, Private Label, saldo/pulso e Modo Teste em lote.',
-        'central-vendtef': 'Criação de máquinas Android / MultiVend e troca rápida de PayBlus.',
+        'central-vendtef': 'Máquinas Android / MultiVend e troca cirúrgica de PayBlus.',
         'central-micromarket': 'Provisionamento em 6 etapas: ERP, trava, produto e estoque.',
-        'cadastro-payblu': 'Cadastro em lote Pulso/MDB com Excel, sequência e detecção de duplicados.'
+        'cadastro-payblu': 'Cadastro em lote Pulso/MDB com Excel, sequência e duplicados.'
       };
 
-      const svg = (name, size = 18) =>
-        `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.box}</svg>`;
+      const svg = (name) =>
+        `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.box}</svg>`;
 
       const esc = (s) => String(s ?? '')
         .replace(/&/g, '&amp;')
@@ -693,18 +651,19 @@
       }
 
       const els = {
-        topDot: document.getElementById('top-dot'),
-        topTxt: document.getElementById('top-pill-txt'),
-        bar: document.getElementById('status-bar'),
-        barIco: document.getElementById('status-ico'),
-        barTitle: document.getElementById('status-title'),
-        barSub: document.getElementById('status-sub'),
-        barActions: document.getElementById('status-actions'),
-        reloadHint: document.getElementById('reload-hint'),
-        btnReloadPage: document.getElementById('btn-reload-page'),
-        panel: document.getElementById('scripts-panel'),
-        helpSetup: document.getElementById('help-setup'),
-        foot: document.getElementById('site-foot'),
+        navDot: document.getElementById('nav-dot'),
+        navCount: document.getElementById('nav-count'),
+        hero: document.getElementById('hero'),
+        heroDot: document.getElementById('hero-dot'),
+        heroKicker: document.getElementById('hero-kicker-txt'),
+        heroTitle: document.getElementById('hero-title'),
+        heroSub: document.getElementById('hero-sub'),
+        heroActions: document.getElementById('hero-actions'),
+        reloadBar: document.getElementById('reload-bar'),
+        btnReloadNow: document.getElementById('btn-reload-now'),
+        list: document.getElementById('catalog-list'),
+        docSetup: document.getElementById('doc-setup'),
+        footLeft: document.getElementById('foot-left'),
         live: document.getElementById('live-announcer')
       };
 
@@ -726,17 +685,11 @@
         return { status: 'ok', installedVersion: String(inst.version) };
       }
 
-      function markInstallClicked() {
-        clickedInstall = true;
-      }
-
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && clickedInstall) {
-          els.reloadHint.classList.add('show');
-        }
+        if (!document.hidden && clickedInstall) els.reloadBar.classList.add('show');
       });
 
-      els.btnReloadPage.addEventListener('click', () => window.location.reload());
+      els.btnReloadNow.addEventListener('click', () => window.location.reload());
 
       function render() {
         if (!manifestData || !Array.isArray(manifestData.scripts)) return;
@@ -756,104 +709,88 @@
         });
 
         const total = items.length;
-        const installedCount = okCount + outCount;
+        const installedTotal = okCount + outCount;
 
-        // Topbar pill
-        if (okCount === total) {
-          els.topDot.className = 'dot ok';
-          els.topTxt.textContent = `${okCount}/${total} em dia`;
-        } else if (outCount > 0 || installedCount > 0) {
-          els.topDot.className = 'dot warn';
-          els.topTxt.textContent = `${okCount}/${total} em dia`;
-        } else {
-          els.topDot.className = 'dot idle';
-          els.topTxt.textContent = `0/${total} instalados`;
-        }
+        // Masthead counter
+        els.navDot.className = okCount === total ? 'dot ok' : (installedTotal > 0 ? 'dot warn' : 'dot missing');
+        els.navCount.textContent = `${okCount} de ${total} em dia`;
 
-        // Status bar
+        // Editorial Hero
         if (okCount === total) {
-          els.bar.dataset.state = 'ok';
-          els.barIco.innerHTML = svg('check', 19);
-          els.barTitle.textContent = 'Tudo em dia!';
-          els.barSub.textContent = `Todos os ${total} scripts estão instalados e na versão mais recente.`;
-          els.barActions.innerHTML = `<button type="button" class="btn btn-icon" id="btn-refresh" aria-label="Reverificar" title="Reverificar">${svg('refresh', 15)}</button>`;
-          els.helpSetup.open = false;
-        } else if (installedCount === 0) {
-          els.bar.dataset.state = 'setup';
-          els.barIco.innerHTML = svg('download', 19);
-          els.barTitle.textContent = 'Nenhum script detectado neste navegador';
-          els.barSub.textContent = 'Instale o Guardião primeiro e depois as Centrais que você usa.';
-          els.barActions.innerHTML = `
-            <button type="button" class="btn btn-primary" id="btn-open-pending">${svg('download', 14)} Instalar todos (${pending.length})</button>
-            <button type="button" class="btn btn-icon" id="btn-refresh" aria-label="Reverificar" title="Reverificar">${svg('refresh', 15)}</button>
+          els.hero.dataset.state = 'ok';
+          els.heroDot.className = 'dot ok';
+          els.heroKicker.textContent = 'Todos os scripts atualizados';
+          els.heroTitle.textContent = 'Seu ambiente está em dia.';
+          els.heroSub.textContent = `Os ${total} scripts oficiais da VendPago estão instalados na última versão com atualização automática ativa.`;
+          els.heroActions.innerHTML = `<button type="button" class="btn btn-subtle" id="btn-recheck">Reverificar</button>`;
+          els.docSetup.open = false;
+        } else if (installedTotal === 0) {
+          els.hero.dataset.state = 'setup';
+          els.heroDot.className = 'dot missing';
+          els.heroKicker.textContent = 'Configuração inicial';
+          els.heroTitle.textContent = 'Instale os scripts da bancada.';
+          els.heroSub.textContent = 'Comece pelo Guardião de Sessão e adicione as centrais que você utiliza no dia a dia.';
+          els.heroActions.innerHTML = `
+            <button type="button" class="btn btn-primary" id="btn-open-pending">Instalar todos (${pending.length})</button>
+            <button type="button" class="btn btn-subtle" id="btn-recheck">Reverificar</button>
           `;
         } else {
-          els.bar.dataset.state = 'warn';
-          els.barIco.innerHTML = svg('alert', 19);
+          els.hero.dataset.state = 'warn';
+          els.heroDot.className = 'dot warn';
           const parts = [];
           if (outCount > 0) parts.push(`${outCount} atualização${outCount > 1 ? 'ões' : ''}`);
           if (missCount > 0) parts.push(`${missCount} não instalado${missCount > 1 ? 's' : ''}`);
-          els.barTitle.textContent = parts.join(' · ');
-          els.barSub.textContent = 'Clique nos botões abaixo para atualizar e depois recarregue esta página.';
-          els.barActions.innerHTML = `
-            <button type="button" class="btn btn-warn" id="btn-open-pending">${svg('download', 14)} ${outCount > 0 ? 'Atualizar pendentes' : 'Instalar faltantes'} (${pending.length})</button>
-            <button type="button" class="btn btn-icon" id="btn-refresh" aria-label="Reverificar" title="Reverificar">${svg('refresh', 15)}</button>
+          els.heroKicker.textContent = parts.join(' · ');
+          els.heroTitle.textContent = outCount > 0 ? 'Há atualizações disponíveis.' : 'Faltam scripts da suíte.';
+          els.heroSub.textContent = 'Atualize os itens destacados abaixo em um clique e recarregue a página para validar.';
+          els.heroActions.innerHTML = `
+            <button type="button" class="btn ${outCount > 0 ? 'btn-warn' : 'btn-primary'}" id="btn-open-pending">${outCount > 0 ? 'Atualizar pendentes' : 'Instalar faltantes'} (${pending.length})</button>
+            <button type="button" class="btn btn-subtle" id="btn-recheck">Reverificar</button>
           `;
-          els.helpSetup.open = false;
+          els.docSetup.open = false;
         }
 
-        const btnRefresh = document.getElementById('btn-refresh');
-        if (btnRefresh) {
-          btnRefresh.addEventListener('click', () => window.location.reload());
-        }
+        document.getElementById('btn-recheck')?.addEventListener('click', () => window.location.reload());
+        document.getElementById('btn-open-pending')?.addEventListener('click', () => {
+          clickedInstall = true;
+          pending.forEach((s, i) => setTimeout(() => window.open(s.rawUrl, '_blank', 'noopener'), i * 240));
+        });
 
-        const btnOpenPending = document.getElementById('btn-open-pending');
-        if (btnOpenPending) {
-          btnOpenPending.addEventListener('click', () => {
-            markInstallClicked();
-            pending.forEach((s, idx) => {
-              setTimeout(() => window.open(s.rawUrl, '_blank', 'noopener'), idx * 240);
-            });
-          });
-        }
-
-        // Lista unificada dos 5 scripts
-        els.panel.innerHTML = items.map((s) => {
+        // Hairline catalog rows
+        els.list.innerHTML = items.map((s) => {
           const desc = SHORT_DESC[s.id] || s.summary;
-          let badgeHtml = `<span class="state-badge"><span class="dot idle" aria-hidden="true"></span>Não instalado</span>`;
-          let actionHtml = `<a class="btn btn-primary js-install-link" href="${esc(s.rawUrl)}" target="_blank" rel="noopener">${svg('download', 14)} Instalar v${esc(s.version)}</a>`;
+          let statusHtml = `<span class="dot missing" aria-hidden="true"></span><span class="ver-mono">v${esc(s.version)}</span><span class="status-label">Não instalado</span>`;
+          let actionHtml = `<a class="btn btn-primary js-install" href="${esc(s.rawUrl)}" target="_blank" rel="noopener">Instalar</a>`;
 
           if (s.status === 'ok') {
-            badgeHtml = `<span class="state-badge ok"><span class="dot ok" aria-hidden="true"></span>v${esc(s.installedVersion)} · Atualizado</span>`;
-            actionHtml = `<a class="btn btn-ghost js-install-link" href="${esc(s.rawUrl)}" target="_blank" rel="noopener" title="Reinstalar script">Reinstalar</a>`;
+            statusHtml = `<span class="dot ok" aria-hidden="true"></span><span class="ver-mono">v${esc(s.installedVersion)}</span><span class="status-label">Em dia</span>`;
+            actionHtml = `<a class="btn btn-quiet js-install" href="${esc(s.rawUrl)}" target="_blank" rel="noopener">Reinstalar</a>`;
           } else if (s.status === 'outdated') {
-            badgeHtml = `<span class="state-badge outdated"><span class="dot warn" aria-hidden="true"></span>v${esc(s.installedVersion)} → v${esc(s.version)}</span>`;
-            actionHtml = `<a class="btn btn-warn js-install-link" href="${esc(s.rawUrl)}" target="_blank" rel="noopener">${svg('download', 14)} Atualizar</a>`;
+            statusHtml = `<span class="dot warn" aria-hidden="true"></span><span class="ver-mono">v${esc(s.installedVersion)} → v${esc(s.version)}</span>`;
+            actionHtml = `<a class="btn btn-warn js-install" href="${esc(s.rawUrl)}" target="_blank" rel="noopener">Atualizar</a>`;
           }
 
           return `
             <article class="script-row" data-status="${esc(s.status)}">
-              <div class="row-left">
-                <div class="row-ico">${svg(s.icon, 19)}</div>
-                <div class="row-info">
-                  <div class="row-title-line">
-                    <h3 class="row-name">${esc(s.shortName || s.name)}</h3>
-                    ${s.required ? '<span class="tag-req">Instale 1º</span>' : ''}
-                    <kbd>${esc(s.shortcut)}</kbd>
+              <div class="col-main">
+                <span class="row-ico">${svg(s.icon)}</span>
+                <div class="row-text">
+                  <div class="row-title">
+                    <h2 class="row-name">${esc(s.shortName || s.name)}</h2>
+                    ${s.required ? '<span class="row-note">Essencial · 1º</span>' : ''}
                   </div>
                   <p class="row-desc">${esc(desc)}</p>
                 </div>
               </div>
-              <div class="row-right">
-                ${badgeHtml}
-                ${actionHtml}
-              </div>
+              <div class="col-shortcut">${esc(s.shortcut)}</div>
+              <div class="col-status">${statusHtml}</div>
+              <div class="col-action">${actionHtml}</div>
             </article>
           `;
         }).join('');
 
-        els.panel.querySelectorAll('.js-install-link').forEach((a) => {
-          a.addEventListener('click', markInstallClicked);
+        els.list.querySelectorAll('.js-install').forEach((a) => {
+          a.addEventListener('click', () => { clickedInstall = true; });
         });
 
         els.live.textContent = `${okCount} de ${total} scripts em dia.`;
@@ -867,16 +804,17 @@
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           manifestData = await res.json();
           if (manifestData.updatedAt) {
-            els.foot.textContent = `Suíte VendPago · Atualizado em ${manifestData.updatedAt} · agr3w/vendpago-scripts`;
+            els.footLeft.textContent = `VendPago · Catálogo atualizado em ${manifestData.updatedAt}`;
           }
           render();
           setTimeout(render, 300);
           setTimeout(render, 1000);
         } catch (err) {
-          els.bar.dataset.state = 'warn';
-          els.barIco.innerHTML = svg('alert', 19);
-          els.barTitle.textContent = 'Erro ao carregar manifest.json';
-          els.barSub.textContent = err.message;
+          els.hero.dataset.state = 'warn';
+          els.heroDot.className = 'dot warn';
+          els.heroKicker.textContent = 'Erro de carregamento';
+          els.heroTitle.textContent = 'Não foi possível ler o catálogo.';
+          els.heroSub.textContent = err.message;
         }
       }
 
