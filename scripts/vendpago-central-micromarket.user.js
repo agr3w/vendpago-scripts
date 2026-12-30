@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         VendPago - Central MicroMarket
 // @namespace    https://erpvending.com.br/
-// @version      1.1
-// @description  Central MicroMarket v1.1: Integrado ao Guardião de Sessão (auto-relogin silencioso, SSO single-flight, eliminação de corridas Promise.all e sincronização de status) + provisionamento em 6 etapas idempotentes.
+// @version      1.2
+// @description  Central MicroMarket v1.2: Busca real em /produtos?busca=..., reativação automática de produto inativo via POST multipart /produtos/ativar/pid/{id}, correção do indicador de etapa + Guardião de Sessão.
 // @author       Weslley Kampa
 // @match        https://www.erpvending.com.br/*
 // @match        https://www.portalmicromarket.com.br/*
@@ -23,8 +23,8 @@
         try {
             const w = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
             w.__VP_INSTALLED__ = w.__VP_INSTALLED__ || {};
-            w.__VP_INSTALLED__['central-micromarket'] = { id: 'central-micromarket', name: 'VendPago - Central MicroMarket', version: '1.1' };
-            try { w.dispatchEvent(new w.CustomEvent('vp-script-registered', { detail: { id: 'central-micromarket', version: '1.1' } })); } catch (_) {}
+            w.__VP_INSTALLED__['central-micromarket'] = { id: 'central-micromarket', name: 'VendPago - Central MicroMarket', version: '1.2' };
+            try { w.dispatchEvent(new w.CustomEvent('vp-script-registered', { detail: { id: 'central-micromarket', version: '1.2' } })); } catch (_) {}
         } catch (_) {}
     })();
     if (window.location.hostname === 'agr3w.github.io') return;
@@ -35,7 +35,7 @@
     // 1. CONFIGURAÇÃO, CONSTANTES & UTILITÁRIOS (CONFIG)
     // =========================================================================
     const CONFIG = {
-        VERSION: '1.1',
+        VERSION: '1.2',
         STORAGE_KEY: 'vp_central_micromarket_v10',
         ERP_ORIGIN: 'https://www.erpvending.com.br',
         MM_ORIGIN: 'https://www.portalmicromarket.com.br',
@@ -955,7 +955,7 @@
             throw new Error(msg || `ERP recusou cadastro da trava (HTTP ${postRes.status})`);
         },
 
-        // ETAPA 3 — Consultar Produto, Garantir Categoria & Cadastrar Produto (multipart/form-data)
+        // ETAPA 3 — Consultar Produto (via ?busca=...), Reativar Inativo, Garantir Categoria & Cadastrar Produto
         async consultarProdutoNoOperador(oid, codigoAlvo, nomeAlvo) {
             await this.garantirOperadorContexto(oid);
             const codNorm = String(codigoAlvo || '').trim().toLowerCase();
@@ -963,39 +963,73 @@
 
             const extrairDeDoc = (doc) => {
                 const rows = Array.from(doc.querySelectorAll('table tbody tr'));
+                let matchParcial = null;
+
                 for (const tr of rows) {
                     const txt = tr.textContent.replace(/\s+/g, ' ').trim();
+                    if (!txt || /nenhum registro|sem registros/i.test(txt)) continue;
                     const txtLow = txt.toLowerCase();
                     const txtNorm = normalizarTexto(txt);
-                    const bateCod = codNorm && txtLow.includes(codNorm);
-                    const bateNome = nomeNorm && txtNorm.includes(nomeNorm);
+                    const bateCod = Boolean(codNorm && txtLow.includes(codNorm));
+                    const bateNome = Boolean(nomeNorm && txtNorm.includes(nomeNorm));
                     if (!bateCod && !bateNome) continue;
 
-                    const linkEdit = tr.querySelector('a[href*="/produtos/edit/pid/"], a[href*="/pid/"]');
-                    const hrefEdit = linkEdit?.getAttribute('href') || '';
-                    const mPid = hrefEdit.match(/\/pid\/(\d+)/i) ||
+                    const linkPid = tr.querySelector('a[href*="/produtos/edit/pid/"], a[href*="/produtos/ativar/pid/"], a[href*="/pid/"]');
+                    const hrefPid = linkPid?.getAttribute('href') || '';
+                    const mPid = hrefPid.match(/\/pid\/(\d+)/i) ||
+                                 tr.innerHTML.match(/\/pid\/(\d+)/i) ||
                                  tr.innerHTML.match(/pid[\/="':\s]+(\d+)/i) ||
                                  tr.innerHTML.match(/data-id=["'](\d+)["']/i);
                     const productId = mPid ? mPid[1] : '';
 
-                    const linkAtivar = tr.querySelector('a[href*="ativar"], a[href*="reativar"], button[data-action*="ativar"]');
+                    const linkAtivar = tr.querySelector('a[href*="/produtos/ativar/"], a[href*="ativar"], a[href*="reativar"], button[data-action*="ativar"]');
+                    let ativarUrl = linkAtivar?.getAttribute('href') || '';
+                    if (ativarUrl) {
+                        try { ativarUrl = new URL(ativarUrl, CONFIG.ERP_ORIGIN).href; } catch (_) {}
+                    }
                     const badgeInativo = /\binativo\b/i.test(txt) || tr.classList.contains('inativo') || tr.classList.contains('danger');
                     const isActive = !badgeInativo && !linkAtivar;
 
-                    return {
+                    // Tenta ler o nome real da linha da tabela (útil quando cadastrado como "teste - cola" vs "teste - cola print")
+                    const tds = Array.from(tr.querySelectorAll('td')).map(td => td.textContent.replace(/\s+/g, ' ').trim());
+                    const nomeCelula = tds.find(c => c && !/^\d+$/.test(c) && !/^(ativo|inativo)$/i.test(c) && c.toLowerCase() !== codNorm) || '';
+
+                    const item = {
                         encontrado: true,
                         productId,
                         isActive,
-                        ativarUrl: linkAtivar?.getAttribute('href') || '',
+                        ativarUrl,
+                        nomeEncontrado: nomeCelula,
                         rawText: txt
                     };
+
+                    // Prioriza match exato pelo código de barras
+                    if (bateCod) return item;
+                    if (!matchParcial) matchParcial = item;
                 }
-                return { encontrado: false };
+                return matchParcial || { encontrado: false };
             };
 
+            // 1. Busca direta pela query oficial de /produtos (inclui ativos e inativos!)
+            const termosBusca = [];
+            if (codNorm) termosBusca.push(String(codigoAlvo).trim());
+            if (nomeNorm && String(nomeAlvo).trim().toLowerCase() !== codNorm) termosBusca.push(String(nomeAlvo).trim());
+
+            let ultimoDoc = null;
+            for (const termo of termosBusca) {
+                const urlBusca = `${CONFIG.ERP_ORIGIN}/produtos?page=1&length=50&busca=${encodeURIComponent(termo)}&sortColumn=0&sortDirection=asc`;
+                const resBusca = await requestHttp({ method: 'GET', url: urlBusca, timeout: 14000 });
+                if (respostaEhTelaLogin(resBusca)) throw new SessionExpiredError('ERP');
+                if (resBusca.error || resBusca.status !== 200) continue;
+                ultimoDoc = sharedParser.parseFromString(resBusca.responseText, 'text/html');
+                const ach = extrairDeDoc(ultimoDoc);
+                if (ach.encontrado) return ach;
+            }
+
+            // 2. Fallback: listagem geral (até 100 itens)
             const res = await requestHttp({
                 method: 'GET',
-                url: `${CONFIG.ERP_ORIGIN}/produtos`,
+                url: `${CONFIG.ERP_ORIGIN}/produtos?page=1&length=100&sortColumn=0&sortDirection=asc`,
                 timeout: 14000
             });
             if (respostaEhTelaLogin(res)) throw new SessionExpiredError('ERP');
@@ -1005,26 +1039,97 @@
             const ach = extrairDeDoc(doc);
             if (ach.encontrado) return ach;
 
-            // Tenta busca filtrada por POST caso o operador tenha muitos produtos paginados
-            const formBusca = doc.querySelector('form input[name="codigo"], form input[name="nome"], form input[name="pesquisa"]')?.closest('form');
-            if (formBusca && codNorm) {
-                const fParams = new URLSearchParams();
-                if (formBusca.querySelector('[name="codigo"]')) fParams.set('codigo', codigoAlvo);
-                else if (formBusca.querySelector('[name="nome"]')) fParams.set('nome', nomeAlvo);
-                fParams.set('pesquisa', 'Pesquisar');
-                const resPost = await requestHttp({
-                    method: 'POST',
-                    url: `${CONFIG.ERP_ORIGIN}/produtos`,
-                    data: fParams.toString(),
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    timeout: 12000
-                });
-                if (resPost.status === 200 && resPost.responseText) {
-                    const achPost = extrairDeDoc(sharedParser.parseFromString(resPost.responseText, 'text/html'));
-                    if (achPost.encontrado) return achPost;
+            return { encontrado: false };
+        },
+
+        async reativarProduto(oid, productId, ativarUrl = '') {
+            await this.garantirOperadorContexto(oid);
+            const pidStr = String(productId || '').trim();
+            if (!pidStr) throw new Error('ID do produto (pid) ausente para reativação.');
+
+            const urlAlvo = ativarUrl
+                ? (ativarUrl.startsWith('http') ? ativarUrl : new URL(ativarUrl, CONFIG.ERP_ORIGIN).href)
+                : `${CONFIG.ERP_ORIGIN}/produtos/ativar/pid/${encodeURIComponent(pidStr)}`;
+
+            // 1. Carrega o formulário real de /produtos/ativar/pid/{pid}
+            const getRes = await requestHttp({ method: 'GET', url: urlAlvo, timeout: 14000 });
+            if (respostaEhTelaLogin(getRes)) throw new SessionExpiredError('ERP');
+            if (getRes.error || getRes.status !== 200) {
+                throw new Error(`[ERP] Falha ao abrir tela de reativação do produto #${pidStr} (HTTP ${getRes.status || 0})`);
+            }
+
+            const doc = sharedParser.parseFromString(getRes.responseText, 'text/html');
+            const form = doc.querySelector('form input[name="pid"], form input[name="codigo"]')?.closest('form') || doc.querySelector('form');
+            if (!form) throw new Error(`Formulário de reativação não encontrado em ${urlAlvo}.`);
+
+            // 2. Serializa fielmente em multipart/form-data (validado em Ativar produto.har)
+            const fd = new FormData();
+            let nomeReal = '';
+            let temPid = false;
+            let temImagem = false;
+
+            for (const el of Array.from(form.elements)) {
+                const name = el.name;
+                if (!name || el.disabled) continue;
+                const tag = el.tagName.toUpperCase();
+                const type = (el.type || '').toLowerCase();
+
+                if (type === 'submit' || type === 'button' || type === 'reset' || type === 'image') continue;
+                if (type === 'file') {
+                    fd.append(name, new Blob([], { type: 'application/octet-stream' }), '');
+                    if (name === 'imagem_produto') temImagem = true;
+                    continue;
+                }
+                if ((type === 'checkbox' || type === 'radio') && !el.checked) continue;
+
+                if (tag === 'SELECT' && el.multiple) {
+                    Array.from(el.selectedOptions).forEach(opt => fd.append(name, opt.value));
+                    continue;
+                }
+
+                const val = el.value ?? '';
+                if (name === 'pid') {
+                    fd.append('pid', val || pidStr);
+                    temPid = true;
+                } else {
+                    if (name === 'nome' && val) nomeReal = val.trim();
+                    fd.append(name, val);
                 }
             }
-            return { encontrado: false };
+
+            if (!temPid) fd.append('pid', pidStr);
+            if (!temImagem) fd.append('imagem_produto', new Blob([], { type: 'application/octet-stream' }), '');
+
+            const submitBtn = form.querySelector('input[type="submit"][name="ativar"], button[type="submit"][name="ativar"], input[type="submit"], button[type="submit"]');
+            fd.append(submitBtn?.name || 'ativar', submitBtn?.value || 'Ativar');
+
+            const actionAttr = form.getAttribute('action');
+            const postUrl = actionAttr ? new URL(actionAttr, urlAlvo).href : urlAlvo;
+
+            logDebug(() => `POST ${postUrl} (multipart reativar) | ${formatarPayloadParaLog(fd)}`);
+
+            const postRes = await requestHttp({
+                method: 'POST',
+                url: postUrl,
+                data: fd,
+                timeout: 18000
+            });
+            if (respostaEhTelaLogin(postRes)) throw new SessionExpiredError('ERP');
+            if (postRes.error) throw new Error(`[ERP POST Reativar Produto] ${postRes.error}`);
+
+            const postDoc = sharedParser.parseFromString(postRes.responseText, 'text/html');
+            const erros = extrairErrosDom(postDoc);
+            const pathFinal = (() => { try { return new URL(postRes.finalUrl).pathname.toLowerCase(); } catch (_) { return ''; } })();
+            const ok = (pathFinal.includes('/produtos') && !pathFinal.includes('/ativar') && erros.length === 0) ||
+                       (Boolean(postDoc.querySelector('.alert-success')) && erros.length === 0);
+
+            if (!ok && erros.length > 0) {
+                log(`[DIAGNÓSTICO POST /produtos/ativar] HTTP ${postRes.status} · URL: ${postRes.finalUrl}`, '#f59e0b');
+                log(`[ERROS DOM] ${erros.join(' | ')}`, '#ef4444');
+                throw new Error(`ERP recusou reativação do produto #${pidStr}: ${erros.join(' | ')}`);
+            }
+
+            return { ok: true, productId: pidStr, nomeReal };
         },
 
         async garantirCategoriaProduto(oid) {
@@ -1129,12 +1234,17 @@
                 throw new Error(erros.join(' | '));
             }
 
-            // Captura o productId numérico recém-criado
+            // Captura o productId numérico recém-criado (ou existente inativo, reativando automaticamente)
             const consulta = await this.consultarProdutoNoOperador(oid, codigo, nome);
             if (!consulta.encontrado || !consulta.productId) {
                 throw new Error(`Produto "${nome}" enviado, mas ID interno (pid) não localizado em /produtos.`);
             }
-            return { productId: consulta.productId, categoriaCriada: criada };
+            let reativado = false;
+            if (!consulta.isActive) {
+                await this.reativarProduto(oid, consulta.productId, consulta.ativarUrl);
+                reativado = true;
+            }
+            return { productId: consulta.productId, categoriaCriada: criada, reativado, nomeReal: consulta.nomeEncontrado || nome };
         }
     };
 
@@ -3090,6 +3200,7 @@
         let veioDeCadastroNovo = false;
         let teveAviso = false;
         let teveErro = false;
+        let etapaAtual = 1;
         let productId = runnerState.productIdUltimo || '';
         let midEstoque = (!usaAutoEstoque && estSelecionadoVal) ? estSelecionadoVal : (runnerState.midUltimo || '');
 
@@ -3104,6 +3215,7 @@
             // ETAPA 1 — CADASTRO DO MICROMARKET NO ERP
             // -----------------------------------------------------------------
             if (rodar(1) && !runnerState.cancelar) {
+                etapaAtual = 1;
                 setTimelineStep(1, 'running', 'Verificando...', 'Consultando MAC no ERP...');
                 const exist = await ERP_API.consultarTerminalPorMac(macMm);
                 if (exist.encontrado) {
@@ -3148,6 +3260,7 @@
             // ETAPA 2 — CADASTRO DA TRAVA NO ERP (OPCIONAL)
             // -----------------------------------------------------------------
             if (rodar(2) && !runnerState.cancelar) {
+                etapaAtual = 2;
                 setTimelineStep(2, 'running', 'Verificando...', `Consultando trava ${macTrava} em /accessory...`);
                 const travaExist = await ERP_API.consultarTravaPorMac(macTrava);
                 if (travaExist.encontrado) {
@@ -3187,15 +3300,20 @@
             // ETAPA 3 — CATEGORIA & PRODUTO DE TESTE NO ERP (CONTEXTO DO OPERADOR)
             // -----------------------------------------------------------------
             if (rodar(3) && !runnerState.cancelar) {
+                etapaAtual = 3;
                 setTimelineStep(3, 'running', 'Verificando...', `Trocando contexto ERP para Op #${oid} e checando produto...`);
                 const prodExist = await ERP_API.consultarProdutoNoOperador(oid, prodCfg.codigo, prodCfg.nome);
                 if (prodExist.encontrado) {
                     productId = prodExist.productId;
                     runnerState.productIdUltimo = productId;
+                    if (prodExist.nomeEncontrado) prodCfg.nome = prodExist.nomeEncontrado;
                     if (!prodExist.isActive) {
-                        setTimelineStep(3, 'warn', 'Produto inativo', `⚠ Produto "${escHtml(prodCfg.nome)}" (ID #${escHtml(productId)}) está INATIVO no ERP — reative em /produtos.`);
-                        log(`⚠ Etapa 3 aviso: Produto #${productId} encontrado mas INATIVO no Op #${oid}.`, '#f59e0b');
-                        teveAviso = true;
+                        setTimelineStep(3, 'running', 'Reativando...', `Produto #${escHtml(productId)} encontrado INATIVO — reativando automaticamente...`);
+                        log(`↻ Etapa 3: Produto "${prodCfg.nome}" (ID #${productId}) está INATIVO no Op #${oid}. Reativando via /produtos/ativar...`, '#38bdf8');
+                        const resReat = await ERP_API.reativarProduto(oid, productId, prodExist.ativarUrl);
+                        if (resReat?.nomeReal) prodCfg.nome = resReat.nomeReal;
+                        setTimelineStep(3, 'ok', 'Reativado', `✓ Produto #${escHtml(productId)} ("${escHtml(prodCfg.nome)}") reativado automaticamente.`);
+                        log(`✓ Etapa 3 concluída: Produto #${productId} reativado no Op #${oid}!`, '#10b981');
                     } else {
                         setTimelineStep(3, 'ok', 'Já ativo', `✓ Produto já ativo (ID #${escHtml(productId)} · pulado).`);
                         log(`✓ Etapa 3: Produto "${prodCfg.nome}" já ativo (ID #${productId}) — pulado.`, '#10b981');
@@ -3205,9 +3323,11 @@
                     const resProd = await ERP_API.cadastrarProdutoTeste(oid, prodCfg);
                     productId = resProd.productId;
                     runnerState.productIdUltimo = productId;
+                    if (resProd.nomeReal) prodCfg.nome = resProd.nomeReal;
                     const catNota = resProd.categoriaCriada ? ' (+ categoria "teste" criada)' : '';
-                    setTimelineStep(3, 'ok', 'Cadastrado', `Produto criado (ID #${escHtml(productId)} · R$ ${escHtml(prodCfg.preco)})${catNota}.`);
-                    log(`✓ Etapa 3 concluída: Produto #${productId} criado no Op #${oid}${catNota}.`, '#10b981');
+                    const reatNota = resProd.reativado ? ' (reativado)' : '';
+                    setTimelineStep(3, 'ok', resProd.reativado ? 'Reativado' : 'Cadastrado', `Produto pronto (ID #${escHtml(productId)} · R$ ${escHtml(prodCfg.preco)})${catNota}${reatNota}.`);
+                    log(`✓ Etapa 3 concluída: Produto #${productId} pronto no Op #${oid}${catNota}${reatNota}.`, '#10b981');
                 }
             }
 
@@ -3215,6 +3335,7 @@
             // ETAPA 4 — ESTOQUE DE TESTE (MÁSCARA) NO PORTAL MICROMARKET
             // -----------------------------------------------------------------
             if (rodar(4) && !runnerState.cancelar) {
+                etapaAtual = 4;
                 if (!usaAutoEstoque && midEstoque) {
                     setTimelineStep(4, 'ok', 'Selecionado', `✓ Estoque escolhido manualmente (mid #${escHtml(midEstoque)}).`);
                     log(`✓ Etapa 4: Usando estoque selecionado manualmente (mid #${midEstoque}).`, '#10b981');
@@ -3243,6 +3364,7 @@
             // ETAPA 5 — PRODUTO NO ESTOQUE (/mascaras/addProduto/mid/{mid})
             // -----------------------------------------------------------------
             if (rodar(5) && !runnerState.cancelar) {
+                etapaAtual = 5;
                 if (!midEstoque) {
                     runnerState.etapaComFalha = 5;
                     throw new Error('ID do estoque (mid) não definido para vincular o produto.');
@@ -3285,6 +3407,7 @@
             // ETAPA 6 — CONFIGURAR TERMINAL MICROMARKET (/terminal/edit/tid/{tid})
             // -----------------------------------------------------------------
             if (rodar(6) && !runnerState.cancelar) {
+                etapaAtual = 6;
                 setTimelineStep(6, 'running', 'Localizando...', `Localizando terminal ${macMm} no Portal MicroMarket...`);
                 let tidAlvo = existingTerminal?.tid || '';
                 if (!tidAlvo) {
@@ -3325,7 +3448,7 @@
         } catch (err) {
             if (!err?.__abortedSoft) {
                 teveErro = true;
-                const stErr = runnerState.etapaComFalha || (rodar(6) ? 6 : 1);
+                const stErr = runnerState.etapaComFalha || etapaAtual || 1;
                 runnerState.etapaComFalha = stErr;
                 let msgErr = escHtml(err?.message || 'Erro inesperado');
                 if (err?.isSessionExpired) {

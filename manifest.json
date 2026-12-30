@@ -88,7 +88,7 @@
       "id": "central-micromarket",
       "name": "VendPago - Central MicroMarket",
       "shortName": "Central MicroMarket",
-      "version": "1.1",
+      "version": "1.2",
       "required": false,
       "order": 4,
       "icon": "cart",
